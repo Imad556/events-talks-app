@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="An elegant, interactive dashboard for exploring, filtering, and tracking Google BigQuery release notes and updates.">
+    <meta name="author" content="Antigravity Release Explorer">
+    <title>BigQuery Release Notes Hub</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <!-- Background glow shapes for rich visual aesthetic -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon-wrapper">
+                    <i class="fa-solid fa-database logo-icon"></i>
+                    <div class="logo-glow"></div>
+                </div>
+                <div>
+                    <h1 class="app-title">BigQuery Release Explorer</h1>
+                    <p class="app-subtitle">Real-time parsed updates & analytics feed</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <button id="refresh-btn" class="btn btn-secondary" title="Refresh release feed" aria-label="Refresh feed">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span class="btn-text">Sync Feed</span>
+                </button>
+                <button id="theme-toggle-btn" class="btn btn-icon" title="Toggle color theme" aria-label="Toggle theme">
+                    <i class="fa-solid fa-sun light-icon"></i>
+                    <i class="fa-solid fa-moon dark-icon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD STATS -->
+        <section class="stats-section" aria-label="Release Statistics">
+            <div class="stat-card" id="stat-total">
+                <div class="stat-icon-wrapper val-total">
+                    <i class="fa-solid fa-list-check"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Total Items</span>
+                    <span class="stat-value" id="count-total">0</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-features">
+                <div class="stat-icon-wrapper val-feature">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Features</span>
+                    <span class="stat-value" id="count-features">0</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-announcements">
+                <div class="stat-icon-wrapper val-announcement">
+                    <i class="fa-solid fa-bullhorn"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Announcements</span>
+                    <span class="stat-value" id="count-announcements">0</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-issues">
+                <div class="stat-icon-wrapper val-issue">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Issues & Fixes</span>
+                    <span class="stat-value" id="count-issues">0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN LAYOUT -->
+        <div class="main-layout">
+            <!-- SIDEBAR CONTROLS -->
+            <aside class="sidebar" aria-label="Filters and Controls">
+                <!-- Search Panel -->
+                <div class="panel">
+                    <h2 class="panel-title"><i class="fa-solid fa-magnifying-glass"></i> Search</h2>
+                    <div class="search-box">
+                        <input type="text" id="search-input" placeholder="Search keywords..." aria-label="Search release notes">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <button id="clear-search-btn" class="clear-btn" title="Clear search" aria-label="Clear search" style="display: none;">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Feed View Tabs -->
+                <div class="view-tabs">
+                    <button id="feed-tab" class="tab-btn active" aria-selected="true">
+                        <i class="fa-solid fa-rss"></i> Release Feed
+                    </button>
+                    <button id="bookmark-tab" class="tab-btn">
+                        <i class="fa-solid fa-bookmark"></i> Saved (<span id="bookmark-count">0</span>)
+                    </button>
+                </div>
+
+                <!-- Filter Categories Panel -->
+                <div class="panel">
+                    <h2 class="panel-title"><i class="fa-solid fa-sliders"></i> Filter by Type</h2>
+                    <div class="filter-group">
+                        <button id="filter-all" class="filter-btn active" data-type="all">
+                            <span>All Releases</span>
+                            <span class="badge" id="badge-all">0</span>
+                        </button>
+                        <button id="filter-features" class="filter-btn" data-type="feature">
+                            <span><i class="fa-solid fa-circle indicator feature-dot"></i> Features</span>
+                            <span class="badge" id="badge-features">0</span>
+                        </button>
+                        <button id="filter-announcements" class="filter-btn" data-type="announcement">
+                            <span><i class="fa-solid fa-circle indicator announcement-dot"></i> Announcements</span>
+                            <span class="badge" id="badge-announcements">0</span>
+                        </button>
+                        <button id="filter-issues" class="filter-btn" data-type="issue">
+                            <span><i class="fa-solid fa-circle indicator issue-dot"></i> Issues / Fixes</span>
+                            <span class="badge" id="badge-issues">0</span>
+                        </button>
+                        <button id="filter-deprecations" class="filter-btn" data-type="deprecation">
+                            <span><i class="fa-solid fa-circle indicator deprecation-dot"></i> Deprecations</span>
+                            <span class="badge" id="badge-deprecations">0</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Export Options Panel -->
+                <div class="panel">
+                    <h2 class="panel-title"><i class="fa-solid fa-download"></i> Export Data</h2>
+                    <div class="export-actions">
+                        <button id="export-json-btn" class="btn btn-outline btn-sm">
+                            <i class="fa-solid fa-file-code"></i> JSON
+                        </button>
+                        <button id="export-csv-btn" class="btn btn-outline btn-sm">
+                            <i class="fa-solid fa-file-csv"></i> CSV
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- FEED DISPLAY -->
+            <main class="feed-container">
+                <!-- Feed Header Info -->
+                <div class="feed-header-info">
+                    <span id="results-count-label" class="feed-status-text">Loading latest release notes...</span>
+                    <div class="sort-wrapper">
+                        <label for="sort-select" class="sort-label">Sort Date:</label>
+                        <select id="sort-select" class="sort-select" aria-label="Sort order">
+                            <option value="desc">Newest First</option>
+                            <option value="asc">Oldest First</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Skeletons (Loading State) -->
+                <div id="loading-skeletons" class="skeletons-wrapper">
+                    <div class="skeleton-card">
+                        <div class="skeleton-header">
+                            <div class="skeleton-circle"></div>
+                            <div class="skeleton-line short"></div>
+                        </div>
+                        <div class="skeleton-body">
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line mid"></div>
+                        </div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-header">
+                            <div class="skeleton-circle"></div>
+                            <div class="skeleton-line short"></div>
+                        </div>
+                        <div class="skeleton-body">
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line mid"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state-wrapper" style="display: none;">
+                    <div class="empty-state-icon">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <h3 class="empty-state-title">No release notes found</h3>
+                    <p class="empty-state-desc">Try clearing your filters or typing a different search term.</p>
+                    <button id="reset-filters-btn" class="btn btn-primary">Reset Filters</button>
+                </div>
+
+                <!-- The Actual Release Feed -->
+                <div id="releases-feed" class="releases-feed" style="display: none;">
+                    <!-- Dynamically populated via JS -->
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- DETAIL VIEW MODAL -->
+    <div id="detail-modal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="modal-title">
+        <div class="modal-content">
+            <header class="modal-header">
+                <div class="modal-meta-info">
+                    <span id="modal-badge" class="type-badge">Feature</span>
+                    <span id="modal-date" class="modal-date">June 15, 2026</span>
+                </div>
+                <button id="modal-close" class="modal-close-btn" aria-label="Close details dialog">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </header>
+            <div class="modal-body">
+                <h3 id="modal-title" class="modal-title-heading">Release Details</h3>
+                <div id="modal-html-content" class="modal-html-content">
+                    <!-- Dynamic HTML content -->
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button id="modal-bookmark-btn" class="btn btn-secondary">
+                    <i class="fa-solid fa-bookmark"></i> <span id="modal-bookmark-text">Save Release</span>
+                </button>
+                <button id="modal-tweet-btn" class="btn btn-secondary" title="Tweet about this update">
+                    <i class="fa-brands fa-x-twitter"></i> Tweet
+                </button>
+                <button id="modal-share-btn" class="btn btn-primary">
+                    <i class="fa-solid fa-share-nodes"></i> Copy link
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Toast Notification for clipboard copies, etc. -->
+    <div id="toast-notification" class="toast" role="alert" aria-live="polite">
+        <i class="fa-solid fa-circle-check toast-icon"></i>
+        <span id="toast-message" class="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- Main JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
